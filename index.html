@@ -489,6 +489,19 @@ renderSavedTasks=function(){
  b.innerHTML='<p class="small">Solo se muestran tareas guardadas en los últimos 7 días del trimestre actual. Las anteriores se conservan.</p>'+
  (ts.length?Object.entries(days).map(([d,items])=>'<details open style="border:1px solid #d7e0ec;border-radius:12px;padding:10px;margin:8px 0;background:#f8faff"><summary style="font-weight:800;color:#163e70;cursor:pointer">📅 '+d+' · '+items.length+' tareas</summary>'+items.map(t=>'<div style="padding:10px;border-bottom:1px solid #ddd"><b>📌 '+t.name+'</b><br><span class="small">'+t.field+' · '+t.trim+'</span><button onclick="activateVisibleSavedTask('+t.originalIndex+')">▶️ INICIAR REGISTRO</button><button class="danger" onclick="deleteSavedTask('+t.originalIndex+')">🗑️ QUITAR</button></div>').join('')+'</details>').join(''):'<p class="small">No hay tareas guardadas recientemente. Las tareas anteriores siguen conservadas.</p>');
 };
+renderTaskManager=function(){
+ const b=document.getElementById('taskManager');if(!b)return;
+ const recent=recentSavedTasks();
+ const all=recent.map(t=>({task:t.name,field:t.field,trim:t.trim,saved:true,savedAt:t.savedAt}));
+ const order=taskOrder();all.sort((a,b)=>{const ia=order.indexOf(taskId(a)),ib=order.indexOf(taskId(b));if(ia>=0&&ib>=0)return ia-ib;if(ia>=0)return -1;if(ib>=0)return 1;return Date.parse(b.savedAt)-Date.parse(a.savedAt)});
+ window.taskManagerTasks=all;
+ const fields=['Lenguajes','Saberes y pensamiento científico','Ética, naturaleza y sociedades','De lo humano y lo comunitario'];
+ b.innerHTML='<p class="small">Carpetas con tareas guardadas durante los últimos 7 días, agrupadas por campo y fecha. Las tareas antiguas permanecen almacenadas.</p>'+fields.map(field=>{
+  const arr=all.map((t,i)=>[t,i]).filter(([t])=>t.field===field);
+  const html=arr.map(([t,i])=>'<div style="padding:10px;border-bottom:1px solid #ddd"><b>📌 '+t.task+'</b><br><span class="small">'+new Date(t.savedAt).toLocaleDateString('es-MX')+' · '+t.trim+'</span><div class="grid"><button onclick="activateFromManager('+i+')">▶️ INICIAR / CONTINUAR</button><button class="secondary" onclick="moveTask('+i+',-1)">⬆️</button><button class="secondary" onclick="moveTask('+i+',1)">⬇️</button></div></div>').join('');
+  return '<details style="border:1px solid #d7e0ec;border-radius:14px;margin:10px 0;padding:10px;background:#f8faff"><summary style="font-weight:800;cursor:pointer;color:#163e70;padding:8px">📁 '+field+' <span class="badge">'+arr.length+'</span></summary>'+(html||'<p class="small">Sin tareas recientes en este campo.</p>')+'</details>';
+ }).join('');
+};
 /* INTERFAZ RAPIDA: registro arriba y tareas en carpetas por campo */
 (function arrangeQuickRegistration(){
  const main=document.querySelector('main');
