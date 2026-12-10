@@ -250,7 +250,7 @@ function stopScanner(){
  if(qrReader){qrReader.stop().catch(()=>{}).finally(()=>{qrReader.clear().catch(()=>{});qrReader=null;});}
  document.getElementById('qrReader').classList.add('hidden');
 }
-function getSavedTasks(){return JSON.parse(localStorage.getItem('MI_AULA_4A_SAVED_TASKS')||'[]')}function saveTaskTemplate(){const name=savedTaskName.value.trim();if(!name){alert('Escribe el nombre de la tarea.');return}let ts=getSavedTasks();const key=name+'|'+savedTaskField.value+'|'+savedTaskTrim.value;if(ts.some(t=>t.name+'|'+t.field+'|'+t.trim===key)){alert('Esa tarea ya está guardada.');return}ts.push({name,field:savedTaskField.value,trim:savedTaskTrim.value});localStorage.setItem('MI_AULA_4A_SAVED_TASKS',JSON.stringify(ts));savedTaskName.value='';renderSavedTasks();alert('✅ Tarea guardada. Ahora puedes activarla cuando quieras.')}function activateSavedTask(i){const t=getSavedTasks()[i];if(!t){alert('No se encontró la tarea guardada. Actualiza la página e inténtalo de nuevo.');return}taskName.value=t.name;taskField.value=t.field;taskTrim.value=t.trim;activateTask();document.getElementById('activeTaskBox').scrollIntoView({behavior:'smooth',block:'center'})}function deleteSavedTask(i){const ts=getSavedTasks();if(!confirm('¿Eliminar esta tarea guardada?'))return;ts.splice(i,1);localStorage.setItem('MI_AULA_4A_SAVED_TASKS',JSON.stringify(ts));renderSavedTasks()}function renderSavedTasks(){const b=document.getElementById('savedTasksList');if(!b)return;const ts=getSavedTasks();b.innerHTML=ts.length?'<h3>📚 Tareas guardadas</h3>'+ts.map((t,i)=>'<div style="padding:10px;border-bottom:1px solid #ddd"><b>📌 '+t.name+'</b><br><span class="small">'+t.field+' · '+t.trim+'</span><div class="grid"><button onclick="activateSavedTask('+i+')">▶️ INICIAR REGISTRO</button><button class="danger" onclick="deleteSavedTask('+i+')">🗑️ QUITAR</button></div></div>').join(''):'<p class="small">No hay tareas guardadas todavía.</p>'}
+function getSavedTasks(){return JSON.parse(localStorage.getItem('MI_AULA_4A_SAVED_TASKS')||'[]')}function saveTaskTemplate(){const name=savedTaskName.value.trim();if(!name){alert('Escribe el nombre de la tarea.');return}let ts=getSavedTasks();const key=name+'|'+savedTaskField.value+'|'+savedTaskTrim.value;if(ts.some(t=>t.name+'|'+t.field+'|'+t.trim===key)){alert('Esa tarea ya está guardada.');return}ts.push({name,field:savedTaskField.value,trim:savedTaskTrim.value,savedAt:new Date().toISOString()});localStorage.setItem('MI_AULA_4A_SAVED_TASKS',JSON.stringify(ts));savedTaskName.value='';renderSavedTasks();alert('✅ Tarea guardada. Ahora puedes activarla cuando quieras.')}function activateSavedTask(i){const t=getSavedTasks()[i];if(!t){alert('No se encontró la tarea guardada. Actualiza la página e inténtalo de nuevo.');return}taskName.value=t.name;taskField.value=t.field;taskTrim.value=t.trim;activateTask();document.getElementById('activeTaskBox').scrollIntoView({behavior:'smooth',block:'center'})}function deleteSavedTask(i){const ts=getSavedTasks();if(!confirm('¿Eliminar esta tarea guardada?'))return;ts.splice(i,1);localStorage.setItem('MI_AULA_4A_SAVED_TASKS',JSON.stringify(ts));renderSavedTasks()}function renderSavedTasks(){const b=document.getElementById('savedTasksList');if(!b)return;const ts=getSavedTasks();b.innerHTML=ts.length?'<h3>📚 Tareas guardadas</h3>'+ts.map((t,i)=>'<div style="padding:10px;border-bottom:1px solid #ddd"><b>📌 '+t.name+'</b><br><span class="small">'+t.field+' · '+t.trim+'</span><div class="grid"><button onclick="activateSavedTask('+i+')">▶️ INICIAR REGISTRO</button><button class="danger" onclick="deleteSavedTask('+i+')">🗑️ QUITAR</button></div></div>').join(''):'<p class="small">No hay tareas guardadas todavía.</p>'}
 function activateTask(){
  const name=taskName.value.trim();
  if(!name){alert('Escribe el nombre de la tarea.');return}
@@ -470,6 +470,25 @@ renderTaskManager=function(){
 applyCurrentTrimUI();
 renderTaskManager();
 
+/* TAREAS RECIENTES AGRUPADAS POR DIA */
+function recentSavedTasks(){
+ const cutoff=Date.now()-7*86400000;
+ return getSavedTasks().map((t,index)=>({...t,originalIndex:index})).filter(t=>t.savedAt&&Date.parse(t.savedAt)>=cutoff&&t.trim===getCurrentTrim()).sort((a,b)=>Date.parse(b.savedAt)-Date.parse(a.savedAt));
+}
+function activateVisibleSavedTask(i){
+ const t=getSavedTasks()[i];if(!t){alert('No se encontró la tarea guardada.');return}
+ taskName.value=t.name;taskField.value=t.field;taskTrim.value=t.trim;
+ activeTask={name:t.name,field:t.field,trim:t.trim,started:new Date().toLocaleString('es-MX')};
+ localStorage.setItem('MI_AULA_4A_ACTIVE_TASK',JSON.stringify(activeTask));updateTaskUI();
+ document.getElementById('activeTaskBox').scrollIntoView({behavior:'smooth',block:'center'});
+}
+renderSavedTasks=function(){
+ const b=document.getElementById('savedTasksList');if(!b)return;
+ const ts=recentSavedTasks(),days={};
+ ts.forEach(t=>{const d=new Date(t.savedAt).toLocaleDateString('es-MX',{weekday:'long',day:'2-digit',month:'long'});(days[d]??=[]).push(t)});
+ b.innerHTML='<p class="small">Solo se muestran tareas guardadas en los últimos 7 días del trimestre actual. Las anteriores se conservan.</p>'+
+ (ts.length?Object.entries(days).map(([d,items])=>'<details open style="border:1px solid #d7e0ec;border-radius:12px;padding:10px;margin:8px 0;background:#f8faff"><summary style="font-weight:800;color:#163e70;cursor:pointer">📅 '+d+' · '+items.length+' tareas</summary>'+items.map(t=>'<div style="padding:10px;border-bottom:1px solid #ddd"><b>📌 '+t.name+'</b><br><span class="small">'+t.field+' · '+t.trim+'</span><button onclick="activateVisibleSavedTask('+t.originalIndex+')">▶️ INICIAR REGISTRO</button><button class="danger" onclick="deleteSavedTask('+t.originalIndex+')">🗑️ QUITAR</button></div>').join('')+'</details>').join(''):'<p class="small">No hay tareas guardadas recientemente. Las tareas anteriores siguen conservadas.</p>');
+};
 /* INTERFAZ RAPIDA: registro arriba y tareas en carpetas por campo */
 (function arrangeQuickRegistration(){
  const main=document.querySelector('main');
