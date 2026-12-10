@@ -487,7 +487,8 @@ renderSavedTasks=function(){
  b.innerHTML='<p class="small">Aquí aparecen únicamente las tareas guardadas hoy. Las tareas de otros días siguen disponibles en sus carpetas.</p>'+
  (ts.length?ts.map(t=>'<div style="padding:10px;border-bottom:1px solid #ddd"><b>📌 '+t.name+'</b><br><span class="small">'+t.field+' · '+t.trim+'</span><button onclick="activateVisibleSavedTask('+t.originalIndex+')">▶️ INICIAR REGISTRO</button></div>').join(''):'<p class="small">Todavía no has guardado tareas hoy.</p>');
 };
-renderTaskManager=function(){
+
+renderSavedTasks();renderTaskManager=function(){
  const b=document.getElementById('taskManager');if(!b)return;
  const all=getAllTasks().filter(t=>t.trim===getCurrentTrim());
  const order=taskOrder();
